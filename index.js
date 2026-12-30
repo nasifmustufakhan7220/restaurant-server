@@ -277,6 +277,9 @@ app.patch(
   verifyVendor,
   wrap(async (req, res) => {
     const id = req.params.id;
+    if (id !== req.user._id.toString()) {
+      return res.status(403).send({ message: "Forbidden access" });
+    }
     const updateData = req.body;
     const updateDoc = {
       $set: { name: updateData.name, image: updateData.image },
@@ -474,6 +477,9 @@ app.patch(
   verifyCustomer,
   wrap(async (req, res) => {
     const id = req.params.id;
+    if (id !== req.user._id.toString()) {
+      return res.status(403).send({ message: "Forbidden access" });
+    }
     const updateData = req.body;
     const updateDoc = {
       $set: { name: updateData.name, image: updateData.image },
@@ -518,6 +524,45 @@ app.get(
     res.send(customer);
   }),
 );
+// ---------- Admin profile routes ----------
+
+// Admin reads own name, email and photo.
+app.get(
+  "/admin/:id/profile",
+  verifyToken,
+  verifyAdmin,
+  wrap(async (req, res) => {
+    const id = req.params.id;
+    if (id !== req.user._id.toString()) {
+      return res.status(403).send({ message: "Forbidden access" });
+    }
+    const admin = await req.users.findOne(
+      { _id: new ObjectId(id) },
+      { projection: { name: 1, email: 1, image: 1, role: 1 } },
+    );
+    res.send(admin);
+  }),
+);
+
+// Admin updates own name and photo.
+app.patch(
+  "/admin/:id/profile",
+  verifyToken,
+  verifyAdmin,
+  wrap(async (req, res) => {
+    const id = req.params.id;
+    if (id !== req.user._id.toString()) {
+      return res.status(403).send({ message: "Forbidden access" });
+    }
+    const { name, image } = req.body;
+    const result = await req.users.updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { name, image } },
+    );
+    res.send(result);
+  }),
+);
+
 // ---------- Payment routes ----------
 
 
